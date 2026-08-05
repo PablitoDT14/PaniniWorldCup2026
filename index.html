@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracker Álbum Mundial 2026</title>
+    <style>
+        :root {
+            --primary: #4a0e17;
+            --primary-dark: #2b050a;
+            --secondary: #d4af37;
+            --bg: #f8f9fa;
+            --surface: #ffffff;
+            --text: #2d3748;
+            --border: #e2e8f0;
+            --success: #28a745;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 0; padding-bottom: 60px; }
+        
+        header { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: white; padding: 1.5rem; text-align: center; border-bottom: 4px solid var(--secondary); box-shadow: 0 4px 6px rgba(0,0,0,0.1); position: relative; }
+        header h1 { margin: 0; font-size: 1.8rem; letter-spacing: 1px; }
+        header p { margin: 0.5rem 0 0 0; opacity: 0.8; font-size: 0.9rem; }
+        
+        .album-progress-wrapper { max-width: 500px; margin: 1rem auto 1.5rem; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 10px; border: 1px solid rgba(255,255,255,0.1); }
+        .album-progress-text { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 5px; font-weight: bold; }
+        .album-progress-track { width: 100%; background: rgba(255,255,255,0.2); height: 10px; border-radius: 5px; overflow: hidden; }
+        .album-progress-fill { width: 0%; background: var(--secondary); height: 100%; border-radius: 5px; transition: width 0.4s ease-out; }
+
+        .io-buttons { position: absolute; top: 1.5rem; right: 1.5rem; display: flex; gap: 0.5rem; }
+        .io-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: bold; transition: all 0.2s; display: flex; align-items: center; gap: 5px; }
+        .io-btn:hover { background: rgba(255,255,255,0.3); border-color: white; transform: translateY(-1px); }
+        .io-btn.import { background: rgba(212, 175, 55, 0.2); border-color: rgba(212, 175, 55, 0.5); color: #fdf5d3; }
+        .io-btn.import:hover { background: rgba(212, 175, 55, 0.4); border-color: var(--secondary); color: white; }
+        
+        @media (max-width: 768px) {
+            .io-buttons { position: static; justify-content: center; margin-top: 1.5rem; flex-wrap: wrap; }
+            .io-btn { width: 100%; justify-content: center; }
+        }
+
+        nav { display: flex; justify-content: center; background-color: var(--primary-dark); position: sticky; top: 0; z-index: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.1); flex-wrap: wrap; }
+        nav button { background: none; border: none; color: rgba(255,255,255,0.7); padding: 1rem 1rem; cursor: pointer; font-size: 0.95rem; font-weight: 600; transition: all 0.3s; }
+        nav button:hover { color: white; }
+        nav button.active { color: var(--secondary); border-bottom: 3px solid var(--secondary); background-color: rgba(255,255,255,0.05); }
+        
+        .container { max-width: 1280px; margin: 2rem auto; padding: 0 1rem; }
+        .hidden { display: none !important; }
+        
+        .filter-container { background: var(--surface); padding: 1rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 1.5rem; display: flex; gap: 0.5rem; overflow-x: auto; white-space: nowrap; }
+        .filter-btn { background: var(--bg); border: 1px solid var(--border); padding: 0.5rem 1rem; border-radius: 20px; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+        .filter-btn.active, .filter-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        
+        .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+        .group-card { background: var(--surface); padding: 1.25rem; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-top: 4px solid var(--primary); }
+        .group-card.extras-card { border-top-color: var(--secondary); }
+        .group-card h3 { margin-top: 0; color: var(--primary); font-size: 1.2rem; border-bottom: 2px solid var(--bg); padding-bottom: 0.5rem; display: flex; justify-content: space-between; }
+        .group-card.extras-card h3 { color: #856404; }
+        
+        .team-btn { display: flex; flex-direction: column; width: 100%; background: var(--bg); border: 1px solid var(--border); padding: 0.8rem 1rem; margin-bottom: 0.8rem; border-radius: 8px; cursor: pointer; transition: transform 0.15s, background 0.2s, box-shadow 0.2s; }
+        .team-btn:hover { background: #edf2f7; transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        
+        .badge { background: var(--primary); color: white; padding: 0.15rem 0.5rem; border-radius: 12px; font-size: 0.8rem; font-weight: bold; }
+        .badge.complete { background: var(--success); }
+        
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 2000; padding: 1rem; }
+        .modal-content { background: var(--surface); width: 100%; max-width: 900px; border-radius: 12px; display: flex; flex-direction: column; max-height: 90vh; box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .modal-header { padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--primary); color: white; border-radius: 12px 12px 0 0; }
+        .close-btn { background: transparent; color: white; border: 2px solid white; padding: 0.4rem 1rem; border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+        .close-btn:hover { background: white; color: var(--primary); }
+        
+        .modal-body { overflow-y: auto; display: flex; flex-direction: column; }
+        .stickers-container { display: flex; padding: 1.5rem; gap: 1.5rem; flex-wrap: wrap; }
+        .stickers-col { flex: 1; min-width: 280px; background: #f7fafc; padding: 1rem; border-radius: 8px; border: 1px solid var(--border); display: flex; flex-direction: column; }
+        .stickers-col h4 { text-align: center; margin-top: 0; margin-bottom: 1rem; color: var(--primary-dark); padding-bottom: 0.5rem; border-bottom: 2px solid var(--border); }
+        
+        .sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 0.5rem; }
+        .sticker { aspect-ratio: 1; display: flex; justify-content: center; align-items: center; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.9rem; transition: all 0.2s; user-select: none; }
+        .sticker.pending { background: white; color: #a0aec0; border: 2px dashed #cbd5e0; }
+        .sticker.pending:hover { border-color: var(--primary); color: var(--primary); background: #fff5f5; }
+        .sticker.collected { background: var(--success); color: white; border: 2px solid #218838; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .sticker.collected:hover { background: #c82333; border-color: #bd2130; }
+
+        .reps-section { padding: 1.5rem; border-top: 2px solid var(--border); background: #fff; border-radius: 0 0 12px 12px; }
+        .reps-section h4 { margin-top: 0; color: #856404; text-align: center; margin-bottom: 1rem; }
+        .reps-grid { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+        .rep-control { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #f8f9fa; }
+        .rep-control.has-reps { border-color: var(--secondary); background: #fffdf5; box-shadow: 0 0 5px rgba(212,175,55,0.4); }
+        .rep-num { background: var(--primary); color: white; padding: 0.3rem 0.5rem; font-weight: bold; font-size: 0.85rem; min-width: 35px; text-align: center; }
+        .rep-control button { border: none; background: #e2e8f0; padding: 0.3rem 0.6rem; cursor: pointer; font-weight: bold; font-size: 1rem; color: #4a5568; transition: background 0.2s; }
+        .rep-control button:hover { background: #cbd5e0; color: black; }
+        .rep-count { padding: 0 0.5rem; font-weight: bold; font-size: 0.9rem; min-width: 25px; text-align: center; }
+        
+        .share-modal textarea { width: 100%; height: 200px; border-radius: 6px; border: 1px solid var(--border); padding: 0.8rem; font-family: monospace; font-size: 0.85rem; resize: none; margin-bottom: 0.5rem; background: #f7fafc; }
+        .share-btn { background: var(--success); color: white; border: none; padding: 0.6rem 1rem; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%; display: flex; justify-content: center; align-items: center; gap: 0.5rem; }
+        .share-btn:hover { background: #218838; }
+        
+        .missing-list-box { flex:1; min-width:300px; background:var(--surface); padding:1.5rem; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.05); }
+        .missing-list-box h3 { color: var(--primary-dark); margin-top: 0; border-bottom: 2px solid var(--secondary); padding-bottom: 0.5rem; }
+        .missing-ul { columns: 2; list-style-type: none; padding: 0; margin-top: 1rem; }
+        @media (max-width: 600px) { .missing-ul { columns: 1; } }
+        .missing-ul li { padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; color: var(--text); break-inside: avoid; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Tracker Álbum Mundial 2026</h1>
+        <p>Control local de figuritas, grupos, extras y repetidas</p>
+        
+        <div class="album-progress-wrapper">
+            <div class="album-progress-text">
+                <span>Avance del Álbum Completo</span>
+                <span id="overall-pct">0% (0/0)</span>
+            </div>
+            <div class="album-progress-track">
+                <div id="overall-bar" class="album-progress-fill"></div>
+            </div>
+        </div>
+
+        <div class="io-buttons">
+            <button class="io-btn" onclick="exportData()" title="Descargar backup para otro dispositivo">💾 Exportar JSON</button>
+            <button class="io-btn import" onclick="document.getElementById('import-file').click()" title="Cargar backup anterior">📂 Importar JSON</button>
+            <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+        </div>
+    </header>
+
+    <nav>
+        <button id="btn-album" class="active" onclick="switchTab('album')">Mi Álbum</button>
+        <button id="btn-missing" onclick="switchTab('missing')">Escudos y Formaciones</button>
+        <button onclick="openShareModal()" style="color: #d4af37;">📲 WhatsApp Listas</button>
+    </nav>
+
+    <div class="container">
+        <div id="group-filter-bar" class="filter-container">
+            <button class="filter-btn active" onclick="filterGroup('TODOS')">Ver Todo</button>
+            <button class="filter-btn" style="background:#d4af37; color:#fff;" onclick="filterGroup('EXTRAS')">⭐ Especiales FWC</button>
+            <button class="filter-btn" onclick="filterGroup('A')">A</button>
+            <button class="filter-btn" onclick="filterGroup('B')">B</button>
+            <button class="filter-btn" onclick="filterGroup('C')">C</button>
+            <button class="filter-btn" onclick="filterGroup('D')">D</button>
+            <button class="filter-btn" onclick="filterGroup('E')">E</button>
+            <button class="filter-btn" onclick="filterGroup('F')">F</button>
+            <button class="filter-btn" onclick="filterGroup('G')">G</button>
+            <button class="filter-btn" onclick="filterGroup('H')">H</button>
+            <button class="filter-btn" onclick="filterGroup('I')">I</button>
+            <button class="filter-btn" onclick="filterGroup('J')">J</button>
+            <button class="filter-btn" onclick="filterGroup('K')">K</button>
+            <button class="filter-btn" onclick="filterGroup('L')">L</button>
+        </div>
+
+        <div id="view-album">
+            <div id="groups-container" class="groups-grid"></div>
+        </div>
+
+        <div id="view-missing" class="hidden">
+            <div id="missing-container" style="display:flex; gap:2rem; flex-wrap:wrap;"></div>
+        </div>
+    </div>
+
+    <!-- MODAL DE FIGURITAS (ÁLBUM + REPETIDAS) -->
+    <div id="sticker-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-team-name" style="margin: 0;">País</h2>
+                <button class="close-btn" onclick="closeModal()">Cerrar / Guardar</button>
+            </div>
+            <div class="modal-body">
+                <div class="stickers-container">
+                    <div class="stickers-col">
+                        <h4>Pendientes (Faltan)</h4>
+                        <div id="stickers-pending" class="sticker-grid"></div>
+                    </div>
+                    <div class="stickers-col">
+                        <h4>Pegadas (Ya tengo)</h4>
+                        <div id="stickers-collected" class="sticker-grid"></div>
+                    </div>
+                </div>
+                <div class="reps-section">
+                    <h4>🔄 Sumar Repetidas (Para cambiar)</h4>
+                    <div id="stickers-repetidas" class="reps-grid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL WHATSAPP SHARE -->
+    <div id="share-modal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h2 style="margin: 0;">📲 Compartir Listas (WhatsApp)</h2>
+                <button class="close-btn" onclick="document.getElementById('share-modal').classList.add('hidden')">Cerrar</button>
+            </div>
+            <div style="padding: 1.5rem; display: flex; gap: 1.5rem; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 250px;">
+                    <h4 style="margin-top:0; color: var(--primary-dark);">❌ Mis Faltantes</h4>
+                    <textarea id="txt-faltantes" readonly></textarea>
+                    <button class="share-btn" onclick="copyText('txt-faltantes')">📋 Copiar Faltantes</button>
+                </div>
+                <div style="flex: 1; min-width: 250px;">
+                    <h4 style="margin-top:0; color: var(--success);">✅ Mis Repetidas</h4>
+                    <textarea id="txt-repetidas" readonly></textarea>
+                    <button class="share-btn" onclick="copyText('txt-repetidas')">📋 Copiar Repetidas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const tournamentData = {
+            groups: {"EXTRAS": ["Especiales FWC (Pelota, Mascota)", "Selecciones Campeonas"], "A": ["M\u00e9xico", "Sud\u00e1frica", "Corea del Sur", "Rep\u00fablica Checa"], "B": ["Canad\u00e1", "Bosnia y Herzegovina", "Qatar", "Suiza"], "C": ["Brasil", "Marruecos", "Hait\u00ed", "Escocia"], "D": ["Estados Unidos", "Paraguay", "Australia", "Turqu\u00eda"], "E": ["Alemania", "Curazao", "Costa de Marfil", "Ecuador"], "F": ["Pa\u00edses Bajos", "Jap\u00f3n", "Suecia", "T\u00fanez"], "G": ["B\u00e9lgica", "Egipto", "Ir\u00e1n", "Nueva Zelanda"], "H": ["Espa\u00f1a", "Cabo Verde", "Arabia Saudita", "Uruguay"], "I": ["Francia", "Senegal", "Irak", "Noruega"], "J": ["Argentina", "Argelia", "Austria", "Jordania"], "K": ["Portugal", "RD Congo", "Uzbekist\u00e1n", "Colombia"], "L": ["Inglaterra", "Croacia", "Ghana", "Panam\u00e1"]}
+        };
+
+        let state = {
+            stickers: JSON.parse(localStorage.getItem('wc2026_stickers')) || {},
+            repetidas: JSON.parse(localStorage.getItem('wc2026_repetidas')) || {},
+            currentTab: 'album',
+            currentGroupFilter: 'TODOS'
+        };
+
+        function getTeamStickerRange(teamName) {
+            if (teamName.includes('Especiales FWC')) return { start: 0, end: 8, total: 9, prefix: 'FWC' };
+            if (teamName.includes('Selecciones Campeonas')) return { start: 9, end: 19, total: 11, prefix: 'CMP' };
+            return { start: 1, end: 20, total: 20, prefix: teamName.substring(0,3).toUpperCase() };
+        }
+
+        function saveData() {
+            localStorage.setItem('wc2026_stickers', JSON.stringify(state.stickers));
+            localStorage.setItem('wc2026_repetidas', JSON.stringify(state.repetidas));
+            updateOverallProgress();
+        }
+
+        function updateOverallProgress() {
+            let totalStickers = 0;
+            let collectedStickers = 0;
+
+            for (const [groupName, teams] of Object.entries(tournamentData.groups)) {
+                teams.forEach(team => {
+                    const range = getTeamStickerRange(team);
+                    totalStickers += range.total;
+                    for (let i = range.start; i <= range.end; i++) {
+                        if (state.stickers[`${team}-${i}`]) collectedStickers++;
+                    }
+                });
+            }
+
+            const pct = totalStickers === 0 ? 0 : Math.round((collectedStickers / totalStickers) * 100);
+            document.getElementById('overall-pct').innerText = `${pct}% (${collectedStickers}/${totalStickers})`;
+            document.getElementById('overall-bar').style.width = `${pct}%`;
+        }
+
+        function exportData() {
+            const dataToExport = {
+                stickers: state.stickers,
+                repetidas: state.repetidas
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dataToExport));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "album_mundial_2026_backup.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedState = JSON.parse(e.target.result);
+                    if (importedState.stickers) {
+                        state.stickers = importedState.stickers;
+                        state.repetidas = importedState.repetidas || {};
+                        saveData();
+                        alert("¡Datos importados con éxito! El álbum se actualizará ahora.");
+                        window.location.reload();
+                    } else {
+                        alert("El archivo no tiene el formato correcto. Asegúrate de usar un archivo de backup válido.");
+                    }
+                } catch (err) {
+                    alert("Error al leer el archivo JSON.");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function switchTab(tab) {
+            state.currentTab = tab;
+            document.getElementById('view-album').classList.add('hidden');
+            document.getElementById('view-missing').classList.add('hidden');
+            
+            document.getElementById('btn-album').classList.remove('active');
+            document.getElementById('btn-missing').classList.remove('active');
+
+            document.getElementById('view-' + tab).classList.remove('hidden');
+            document.getElementById('btn-' + tab).classList.add('active');
+
+            if (tab === 'missing') {
+                document.getElementById('group-filter-bar').classList.add('hidden');
+                renderMissingSpecial();
+            } else {
+                document.getElementById('group-filter-bar').classList.remove('hidden');
+                if (tab === 'album') renderAlbumGroups();
+            }
+        }
+
+        function filterGroup(groupLetter) {
+            state.currentGroupFilter = groupLetter;
+            const buttons = document.querySelectorAll('.filter-btn');
+            buttons.forEach(btn => {
+                if(btn.innerText.includes(groupLetter) || (groupLetter === 'TODOS' && btn.innerText.includes('Todo'))) {
+                    btn.classList.add('active');
+                    btn.style.color = '#fff';
+                    btn.style.backgroundColor = 'var(--primary)';
+                    if(groupLetter === 'EXTRAS') btn.style.backgroundColor = '#b8962e';
+                } else {
+                    btn.classList.remove('active');
+                    if(btn.innerText.includes('FWC')) {
+                        btn.style.backgroundColor = '#d4af37';
+                        btn.style.color = '#fff';
+                    } else {
+                        btn.style.backgroundColor = 'var(--bg)';
+                        btn.style.color = 'var(--text)';
+                    }
+                }
+            });
+            if (state.currentTab === 'album') renderAlbumGroups();
+        }
+
+        function renderAlbumGroups() {
+            const container = document.getElementById('groups-container');
+            container.innerHTML = '';
+            
+            for (const [groupName, teams] of Object.entries(tournamentData.groups)) {
+                if (state.currentGroupFilter !== 'TODOS' && state.currentGroupFilter !== groupName) continue;
+
+                const groupDiv = document.createElement('div');
+                groupDiv.className = groupName === 'EXTRAS' ? 'group-card extras-card' : 'group-card';
+                groupDiv.innerHTML = `<h3>${groupName === 'EXTRAS' ? 'Especiales / Históricas' : 'Grupo ' + groupName}</h3>`;
+                
+                teams.forEach(team => {
+                    const range = getTeamStickerRange(team);
+                    let collectedCount = 0;
+                    
+                    for(let i = range.start; i <= range.end; i++) {
+                        if(state.stickers[`${team}-${i}`]) collectedCount++;
+                    }
+                    
+                    const isComplete = collectedCount === range.total;
+                    const missing = range.total - collectedCount;
+                    const pct = Math.round((collectedCount / range.total) * 100);
+                    
+                    const btn = document.createElement('button');
+                    btn.className = 'team-btn';
+                    btn.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 0.4rem;">
+                            <span style="font-weight: 600;">${team}</span>
+                            <span class="badge ${isComplete ? 'complete' : ''}">${pct}%</span>
+                        </div>
+                        <div style="width: 100%; text-align: left; font-size: 0.8rem; color: #666; margin-bottom: 0.4rem;">
+                            ${isComplete ? '¡Completado! 🎉' : `Faltan: <strong>${missing}</strong> figuritas`}
+                        </div>
+                        <div style="width: 100%; background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden;">
+                            <div style="width: ${pct}%; background: ${isComplete ? 'var(--success)' : 'var(--secondary)'}; height: 100%;"></div>
+                        </div>
+                    `;
+                    btn.onclick = () => openModal(team);
+                    groupDiv.appendChild(btn);
+                });
+                container.appendChild(groupDiv);
+            }
+        }
+
+        // CORRECCIÓN: Escudo = #1, Formación = #13
+        function renderMissingSpecial() {
+            const container = document.getElementById('missing-container');
+            let escudosMissing = [];
+            let formacionesMissing = [];
+            
+            for (const [groupName, teams] of Object.entries(tournamentData.groups)) {
+                if (groupName === 'EXTRAS') continue;
+                teams.forEach(team => {
+                    if (!state.stickers[`${team}-1`]) escudosMissing.push(team);
+                    if (!state.stickers[`${team}-13`]) formacionesMissing.push(team);
+                });
+            }
+            
+            container.innerHTML = `
+                <div class="missing-list-box">
+                    <h3>🛡️ Escudos Faltantes (${escudosMissing.length})</h3>
+                    <ul class="missing-ul">
+                        ${escudosMissing.length === 0 ? '<li>¡Felicitaciones! Tenés todos los escudos. 🎉</li>' : escudosMissing.map(t => `<li>${t} (#1)</li>`).join('')}
+                    </ul>
+                </div>
+                <div class="missing-list-box">
+                    <h3>📸 Formaciones Faltantes (${formacionesMissing.length})</h3>
+                    <ul class="missing-ul">
+                        ${formacionesMissing.length === 0 ? '<li>¡Felicitaciones! Tenés todas las formaciones. 🎉</li>' : formacionesMissing.map(t => `<li>${t} (#13)</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+
+        let currentModalTeam = '';
+        function openModal(team) {
+            currentModalTeam = team;
+            document.getElementById('modal-team-name').innerText = team;
+            renderStickersModal();
+            document.getElementById('sticker-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('sticker-modal').classList.add('hidden');
+            renderAlbumGroups();
+        }
+
+        function toggleSticker(team, number) {
+            const key = `${team}-${number}`;
+            state.stickers[key] = !state.stickers[key];
+            saveData();
+            renderStickersModal();
+        }
+
+        function updateRep(team, number, delta) {
+            const key = `${team}-${number}`;
+            let count = state.repetidas[key] || 0;
+            count += delta;
+            if(count < 0) count = 0;
+            state.repetidas[key] = count;
+            saveData();
+            renderStickersModal();
+        }
+
+        function renderStickersModal() {
+            const pendingContainer = document.getElementById('stickers-pending');
+            const collectedContainer = document.getElementById('stickers-collected');
+            const repsContainer = document.getElementById('stickers-repetidas');
+            
+            pendingContainer.innerHTML = '';
+            collectedContainer.innerHTML = '';
+            repsContainer.innerHTML = '';
+
+            const range = getTeamStickerRange(currentModalTeam);
+
+            for (let i = range.start; i <= range.end; i++) {
+                let displayNum = (i === 0 && currentModalTeam.includes('Especiales FWC')) ? '00' : i;
+                
+                const div = document.createElement('div');
+                div.innerText = displayNum;
+                div.onclick = () => toggleSticker(currentModalTeam, i);
+                if (state.stickers[`${currentModalTeam}-${i}`]) {
+                    div.className = 'sticker collected';
+                    collectedContainer.appendChild(div);
+                } else {
+                    div.className = 'sticker pending';
+                    pendingContainer.appendChild(div);
+                }
+
+                let count = state.repetidas[`${currentModalTeam}-${i}`] || 0;
+                const repDiv = document.createElement('div');
+                repDiv.className = `rep-control ${count > 0 ? 'has-reps' : ''}`;
+                repDiv.innerHTML = `
+                    <span class="rep-num">${displayNum}</span>
+                    <button onclick="updateRep('${currentModalTeam}', ${i}, -1)">-</button>
+                    <span class="rep-count">${count}</span>
+                    <button onclick="updateRep('${currentModalTeam}', ${i}, 1)">+</button>
+                `;
+                repsContainer.appendChild(repDiv);
+            }
+        }
+
+        function openShareModal() {
+            let faltantes = [];
+            let repetidas = [];
+
+            for (const [groupName, teams] of Object.entries(tournamentData.groups)) {
+                teams.forEach(team => {
+                    const range = getTeamStickerRange(team);
+                    let faltasTeam = [];
+                    let repsTeam = [];
+                    
+                    for (let i = range.start; i <= range.end; i++) {
+                        let key = `${team}-${i}`;
+                        let displayNum = (i === 0 && team.includes('Especiales FWC')) ? '00' : i;
+                        
+                        if (!state.stickers[key]) {
+                            faltasTeam.push(displayNum);
+                        }
+                        if (state.repetidas[key] && state.repetidas[key] > 0) {
+                            let count = state.repetidas[key];
+                            repsTeam.push(count > 1 ? `${displayNum}(x${count})` : displayNum);
+                        }
+                    }
+
+                    if (faltasTeam.length > 0) faltantes.push(`*${range.prefix}:* ${faltasTeam.join(', ')}`);
+                    if (repsTeam.length > 0) repetidas.push(`*${range.prefix}:* ${repsTeam.join(', ')}`);
+                });
+            }
+
+            document.getElementById('txt-faltantes').value = "❌ *FALTANTES MUNDIAL 2026:*\n\n" + (faltantes.length ? faltantes.join('\n') : '¡Álbum Completo!');
+            document.getElementById('txt-repetidas').value = "✅ *REPETIDAS MUNDIAL 2026:*\n\n" + (repetidas.length ? repetidas.join('\n') : 'Sin repetidas.');
+            
+            document.getElementById('share-modal').classList.remove('hidden');
+        }
+
+        function copyText(id) {
+            const txt = document.getElementById(id);
+            txt.select();
+            document.execCommand('copy');
+            alert('¡Copiado al portapapeles! Ya podés pegarlo en WhatsApp.');
+        }
+
+        updateOverallProgress();
+        renderAlbumGroups();
+    </script>
+</body>
+</html>
